@@ -1,10 +1,11 @@
 // Step 5 of the settlement pipeline: hand funds to the beneficiary bank and
 // credit the beneficiary account.
 //
-// KNOWN ISSUE (docs/ISSUE-duplicate-posting.md):
+// Retry safety (was docs/ISSUE-duplicate-posting.md):
 // When the downstream confirm times out, the pipeline retries handoff().
-// This implementation posts unconditionally, so a retry double-posts.
-// In production this credited a $2,000,000 settlement twice.
+// This step is now idempotent — it dedupes on the instruction id before
+// posting, so a retry never double-credits. Previously it posted
+// unconditionally and credited a $2,000,000 settlement twice in production.
 //
 /** @param {import("./ledger.js").Ledger} ledger */
 export function handoff(ledger, instruction) {
