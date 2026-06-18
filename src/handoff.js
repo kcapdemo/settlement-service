@@ -8,9 +8,13 @@
 //
 /** @param {import("./ledger.js").Ledger} ledger */
 export function handoff(ledger, instruction) {
-  // Naive: post the credit directly, every time we are called.
+  // Idempotent: dedupe on a per-step key so a retried handoff never
+  // double-credits. Mirrors the pattern in src/debit.js; the ":credit"
+  // suffix keeps this key distinct from the debit posting's ":debit" key.
+  const key = instruction.id + ":credit";
+  if (ledger.hasPosted(key)) return { posted: false, deduped: true };
   ledger.post({
-    key: instruction.id,
+    key,
     account: instruction.account,
     amountCents: instruction.amountCents,
   });
